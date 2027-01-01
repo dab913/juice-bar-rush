@@ -39,7 +39,7 @@ function layout(width, height) {
   };
   const lane = (c, n, gaps) => n === 3 ? [88, 195, 302][c] : point(gaps[n][c])[0];
   return {
-    scale, inset: (width - 390 * scale) / 2, height: tall, beltY, middle: beltY + RING, glassTop: beltY + 2 * RING + 30, queueTop: beltY + 2 * RING + 121, point,
+    scale, inset: (width - 390 * scale) / 2, height: tall, beltY, middle: beltY + RING, glassTop: beltY + 2 * RING + 48, queueTop: beltY + 2 * RING + 139, point,
     crateX: (c, n) => lane(c, n, rules.TOP), cupX: (c, n) => lane(c, n, rules.BOT),
   };
 }
@@ -152,9 +152,20 @@ function painter(canvas) {
     const p = path(`M${x},${y}C${x + w * 1.35},${y - 2} ${x + w * 1.35},${y + h} ${x - 2},${y + h}`);
     line(p, fade('072b4f', 0.35), thick + 3); line(p, down(y - h * 0.3, y + h * 1.4, '#fff', '#bfe6ec'), thick);
   }
-  function straw(x, y, angle, long) {
-    g.save(); g.translate(x, y); g.rotate(angle);
-    inside(box(-3.5, -long, 7, long, 0), () => { fill(box(-3.5, -long, 7, long, 0), '#fff'); for (let at = -long - 10; at < 10; at += 10) fill(path(`M-3.5,${at + 3.5}L3.5,${at}V${at + 5}L-3.5,${at + 8.5}Z`), '#ff4438'); });
+  function straw(x, y, angle, long, side, turn, arm) { // the same straw as bendyStraw() in Shop.swift
+    const r = 6.5, neck = r * turn, all = long + neck + arm;
+    const at = (s, t) => { const a = clamp((s - long) / neck) * turn, past = Math.max(0, s - long - neck), u = t * side; return [side * (r - (r - u) * Math.cos(a) + past * Math.sin(a)), -Math.min(s, long) - (r - u) * Math.sin(a) - past * Math.cos(a)]; };
+    const half = s => s > long && s < long + neck ? 3.5 + 0.7 * Math.sin((s - long) / neck * 4 * Math.PI) ** 2 : 3.5;
+    const run = (from, to, t) => { const n = Math.max(1, Math.floor(Math.abs(to - from) / 0.8)); return Array.from({ length: n + 1 }, (_, i) => { const s = from + (to - from) * i / n; return at(s, t(s)); }); };
+    const trace = (points, shut) => path('M' + points.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join('L') + (shut ? 'Z' : '')), across = [-3, -2, -1, 0, 1, 2, 3];
+    const body = trace([...run(0, long, () => -3.5), ...run(long, all, s => -half(s)), ...run(all, long, half), ...run(long, 0, () => 3.5)], true);
+    g.save(); g.translate(x, y); g.rotate(angle); fill(body, '#fff');
+    inside(body, () => {
+      for (let s = -5; s < all + 5; s += 10) fill(trace([...across.map(k => at(s + k * 0.85, k * 1.5)), ...[...across].reverse().map(k => at(s + 5 + k * 0.85, k * 1.5))], true), '#ff4438');
+      line(trace(run(0, all, () => 3 * side)), 'rgba(7,43,79,.13)', 2); line(trace(run(0, all, () => -1.4 * side)), 'rgba(255,255,255,.4)', 1.3);
+      for (const k of [1, 2, 3]) line(trace([at(long + neck * k / 4, -4), at(long + neck * k / 4, 4)]), 'rgba(7,43,79,.2)', 0.8);
+    });
+    g.translate(...at(all, 0)); g.rotate(side * turn); fill(oval(-3.5, -1.6, 7, 3.2), '#fff'); fill(oval(-2.6, -1, 5.2, 2), 'rgba(7,43,79,.6)');
     g.restore();
   }
   function badge(code, x, y, size = 1) {
@@ -220,8 +231,8 @@ function painter(canvas) {
     const since = t - moves.landed[i], knock = calm || since < 0 ? 0 : 0.09 * Math.exp(-since * 9) * Math.sin(since * 38), side = (i + S.gi[i]) % 2 ? -1 : 1, lean = k => [0.185, 0.15, 0.22, 0.165, 0.205][(k * 3 + i) % 5];
     const e = clamp(since / 0.3), now = full ? size : lying.length, tilt = lean(Math.max(0, now - 1)) + (lean(now) - lean(Math.max(0, now - 1))) * e * e * (3 - 2 * e);
     const turn = side * (tilt + knock) + (blend > 0 && blend < 1 ? 0.1 * Math.sin(blend * 3 * Math.PI) : 0);
-    straw(x + side * 13, y + h - 12, turn, h - 7); // clear of the belt above
-    inside(glassShape(x, y, w, h, { big }), () => { g.translate(x + side * 13, y + h - 12); g.rotate(turn); fill(box(-3.5, -(h - 7), 7, h - 7, 0), fade('8fc1ec', 0.2)); }); // cooler and quieter through the glass
+    straw(x + side * 13, y + h - 12, turn, h - 5, side, 1.83 - tilt, L.cups.length === 4 ? 8 : 15); // out over the rim, where it bends away from the belt
+    inside(glassShape(x, y, w, h, { big }), () => { g.translate(x + side * 13, y + h - 12); g.rotate(turn); fill(box(-3.5, -(h - 5), 7, h - 5, 0), fade('8fc1ec', 0.2)); }); // cooler and quieter through the glass
     if (!blend) lying.forEach((f, j) => fruit(f, ...seat(j), r));
     const juice = kinds ? juiceOf(kinds) : 'ffffff';
     tumbler(x, y, full || waits ? [[full ? blend : 1, juice]] : [], big);
@@ -342,7 +353,7 @@ function painter(canvas) {
 
   // ---- What's in the air ----
   function air() {
-    for (const q of moves.flights) { const k = clamp((t - q.at) / 0.17), [px, py] = l.point(rules.BOT[L.cups.length][q.to]), ex = l.cupX(q.to, L.cups.length), ey = l.beltY + 2 * RING + 62; fruit(q.f, px + (ex - px) * k, py + (ey - py) * k * k, 12 - 3 * k); }
+    for (const q of moves.flights) { const k = clamp((t - q.at) / 0.17), [px, py] = l.point(rules.BOT[L.cups.length][q.to]), ex = l.cupX(q.to, L.cups.length), ey = l.glassTop + 32; fruit(q.f, px + (ex - px) * k, py + (ey - py) * k * k, 12 - 3 * k); }
     for (const q of moves.sprays) {
       const k = (t - q.at) / q.long; if (k < 0 || k > 1) continue;
       for (let i = 0; i < q.n; i++) { const a = -Math.PI / 2 + (i - (q.n - 1) / 2) / (q.n / 2) * q.fan, v = q.force * (0.7 + odd(i, 3) * 0.7), vx = Math.cos(a) * v, vy = Math.sin(a) * v * 1.7; drop(q.x + vx * k, q.y + vy * k + 230 * k * k, 1 + (q.size + i % 3 * 1.4) * (1 - k), vx, vy + 460 * k, i % 6 ? q.c : 'ffffff'); }
@@ -351,7 +362,7 @@ function painter(canvas) {
       const k0 = clamp((t - q.at) / 0.6), k = k0 * k0 * (3 - 2 * k0), x0 = l.cupX(q.g, L.cups.length), y0 = l.glassTop + 42, size = 1 - 0.55 * k;
       g.save(); g.translate(x0 + (330 - x0) * k, y0 + (-90 - y0) * k - 50 * Math.sin(Math.PI * k0)); g.rotate(0.5 * Math.sin(Math.PI * k0)); g.scale(size, size);
       if (q.big) handle(jug()[0] * 0.47, -GLASS / 2 + 18, 17, 50, 7);
-      tumbler(0, -GLASS / 2, [[1, q.c]], q.big); straw(12, -GLASS / 2 + 22, 0.25, 46); g.restore();
+      tumbler(0, -GLASS / 2, [[1, q.c]], q.big); straw(12, -GLASS / 2 + 22, 0.25, 42, 1, 1.6, 11); g.restore();
     }
   }
 
