@@ -233,13 +233,13 @@ function painter(canvas) {
     if (waits) { fill(box(x - 33, y + h / 2 - 13, 66, 28, 14), fade('072b4f', 0.91)); write('Waiting', 15.5, '#fff', x, y + h / 2 + 1); badge(code, x + 33, y + h - 14, 1.15); return; }
     if (S.sleep[i] > 0) { sleepy(S.sleep[i], x, y + h / 2, 1); return; }
     if (any) { fill(box(x - 27, y + h / 2 - 15, 54, 30, 15), fade('072b4f', 0.91)); write('Any', 19, '#fff', x, y + h / 2); return; }
-    const count = kinds.length, step = count === 3 ? 19.5 : 30, ten = count === 1 && need[kinds] > 9, wide = count === 1 ? (ten ? 60 : 50) : step * (count - 1) + 25, m = y + (count === 1 ? 15 : 21), sx = x - (count === 3 ? 0 : 5 * side);
+    const count = kinds.length, step = count === 3 ? 16 : 30, ten = count === 1 && need[kinds] > 9, wide = count === 1 ? (ten ? 60 : 50) : step * (count - 1) + (count === 3 ? 20 : 25), m = y + (count === 1 ? 15 : 21), sx = x - side * (count === 3 ? 7 : 5);
     fill(box(sx - wide / 2, m - (count === 1 ? 14 : 22), wide, count === 1 ? 28 : 44, 14), fade('072b4f', 0.91));
     if (count === 2) write('+', 17, '#fff', sx, m - 9);
     [...kinds].forEach((f, j) => {
       const fx = count === 1 ? sx - (ten ? 15 : 11) : sx + (j - (count - 1) / 2) * step, fy = count === 1 ? m : m - 9, nx = count === 1 ? sx + 11 : fx, ny = count === 1 ? m : m + 11.5;
-      if ('BG'.includes(f)) { const q = count === 3 ? 10.5 : 13; fill(dot(fx, fy, q), glow(fx, fy, q * 0.45, q, white(0.75), white(0))); }
-      fruit(f, fx, fy, count === 3 ? 7.5 : 9);
+      if ('BG'.includes(f)) { const q = count === 3 ? 9.5 : 13; fill(dot(fx, fy, q), glow(fx, fy, q * 0.45, q, white(0.75), white(0))); }
+      fruit(f, fx, fy, count === 3 ? 6.7 : 9);
       if (need[f]) write(String(need[f]), count === 1 ? 18 : 17, '#fff', nx, ny); else line(path(`M${nx - 6},${ny}L${nx - 2},${ny + 5}L${nx + 6},${ny - 5}`), SUN, 3.5);
     });
     if (/[*^]/.test(code)) badge(code, x + 33, y + h - 14, 1.15);
@@ -316,7 +316,7 @@ function painter(canvas) {
     const settle = calm ? 0 : Math.max(0, 1 - (t - moves.dropped[c]) / 0.14) ** 2, entering = calm ? 0 : Math.max(0, 1 - (t - moves.tapped[c]) / 0.18) ** 2;
     const across = over(x - 28, x + 28, [0, '#5f6870'], [0.14, '#98a1a9'], [0.34, '#d3d9de'], [0.55, '#aab2b9'], [0.8, '#858e96'], [1, '#565f67']), edge = '#4c565f', mouth = oval(x - 28, m - 5.5, 56, 11);
     fill(mouth, down(m - 5.5, m + 5.5, '#232a31', '#6b757e')); line(mouth, edge, 3.8); line(mouth, across, 2.6);
-    inside(box(x - 32, y - 60, 64, 53, 0), () => { for (let j = Math.min(9, poured.length) - 1; j >= 0; j--) fruit(poured[j], x + LANES[(gone + j) % 3], y - 24 - ((j / 3 | 0) + (j % 3 === 2 ? settle : 0) + (j >= poured.length - 6 ? 3 * entering : 0)) * 14, 8); });
+    inside(path(`M${x - 28},${y - 60}H${x + 28}V${m}Q${x + 23.5},${y - 33} ${x + 22},${y - 24}V${y - 12}H${x - 22}V${y - 24}Q${x - 23.5},${y - 33} ${x - 28},${m}Z`), () => { for (let j = Math.min(9, poured.length) - 1; j >= 0; j--) fruit(poured[j], x + LANES[(gone + j) % 3], y - 24 - ((j / 3 | 0) + (j % 3 === 2 ? settle : 0) + (j >= poured.length - 6 ? 3 * entering : 0)) * 14, 8); });
     const wall = path(`M${x - 28},${m}A28,5.5 0 0 0 ${x + 28},${m}Q${x + 23.5},${y - 33} ${x + 22.5},${y - 24}V${y - 12}H${x - 22.5}V${y - 24}Q${x - 23.5},${y - 33} ${x - 28},${m}Z`), rim = path(`M${x - 28},${m}A28,5.5 0 0 0 ${x + 28},${m}`);
     fill(wall, across);
     inside(wall, () => {
@@ -386,7 +386,8 @@ function painter(canvas) {
         if (!f) return;
         const [x, y] = l.point(i + fraction), a = calm ? 1 : clamp((t - moves.born[i]) / 0.15), k = a * a, from = moves.chute[i] ?? x, sy = l.beltY - 19;
         fill(oval(x - 11, y + 6, 22, 9), glow(x, y + 10.5, 2, 11, `rgba(0,0,0,${0.6 * a})`, 'rgba(0,0,0,0)'));
-        fruit(f, a < 1 ? from + (x - from) * k : x, a < 1 ? sy + (y - sy) * k : y, 8 + 4 * k);
+        if (a < 1) inside(box(x - 60, l.beltY - 12 - 75 * Math.max(0, k - 0.6), 120, 90, 0), () => fruit(f, from + (x - from) * k, sy + (y - sy) * k, 8 + 4 * k)); // only what's come out of the throat
+        else fruit(f, x, y, 12);
       });
       L.crates.forEach((_, c) => column(c)); sticky(); air();
     },
