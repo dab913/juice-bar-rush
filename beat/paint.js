@@ -219,7 +219,9 @@ function painter(canvas) {
     const seat = j => [x + (j % per - (per - 1) / 2) * (2 * r + 1) + ((j / per | 0) % 2 ? 2 : -2), y + h - (S.rush[i] >= 0 && !full ? 24 : 12) - r - (j / per | 0) * (2 * r - 3)];
     const since = t - moves.landed[i], knock = calm || since < 0 ? 0 : 0.09 * Math.exp(-since * 9) * Math.sin(since * 38), side = (i + S.gi[i]) % 2 ? -1 : 1, lean = k => [0.185, 0.15, 0.22, 0.165, 0.205][(k * 3 + i) % 5];
     const e = clamp(since / 0.3), now = full ? size : lying.length, tilt = lean(Math.max(0, now - 1)) + (lean(now) - lean(Math.max(0, now - 1))) * e * e * (3 - 2 * e);
-    straw(x + side * 13, y + h - 12, side * (tilt + knock) + (blend > 0 && blend < 1 ? 0.1 * Math.sin(blend * 3 * Math.PI) : 0), h + 12);
+    const turn = side * (tilt + knock) + (blend > 0 && blend < 1 ? 0.1 * Math.sin(blend * 3 * Math.PI) : 0);
+    straw(x + side * 13, y + h - 12, turn, h - 7); // clear of the belt above
+    inside(glassShape(x, y, w, h, { big }), () => { g.translate(x + side * 13, y + h - 12); g.rotate(turn); fill(box(-3.5, -(h - 7), 7, h - 7, 0), fade('8fc1ec', 0.2)); }); // cooler and quieter through the glass
     if (!blend) lying.forEach((f, j) => fruit(f, ...seat(j), r));
     const juice = kinds ? juiceOf(kinds) : 'ffffff';
     tumbler(x, y, full || waits ? [[full ? blend : 1, juice]] : [], big);
