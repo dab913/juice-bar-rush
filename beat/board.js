@@ -53,7 +53,7 @@ function glassLabel(code, S, g, front) {
 function place() { // the buttons go over the crates and funnels they open
   const at = view.size(), width = $('board').clientWidth / challenge.level.crates.length;
   $('spaces').style.top = at.middle + 'px';
-  const counter = $('board').offsetTop + at.middle, wide = Math.max(innerWidth > 500 ? 500 : innerWidth, ($('challenge').offsetHeight - counter + 40) * 1152 / 1480); // the scene's counter top goes behind the belt, as in the game
+  const counter = $('board').offsetTop + at.middle, wide = Math.max(innerWidth > 500 ? 500 : innerWidth, ($('challenge').offsetHeight - counter + 40) * 1152 / 1480, counter * 1.152); // the scene's counter top goes behind the belt, as in the game
   Object.assign($('place').style, { width: wide + 2 + 'px', top: counter - wide * 1000 / 1152 + 'px' });
   at.crates.forEach(({ x, top, bottom }, c) => Object.assign($('crates').children[c].style, { left: x + 'px', top: top + 'px', height: bottom - top + 'px', width: Math.min(width, 88 * at.scale) + 'px' }));
   awning($('awning'));

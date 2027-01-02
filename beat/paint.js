@@ -27,8 +27,8 @@ const art = Object.fromEntries([...KINDS, 'padlock'].map(name => {
 }));
 
 /** Where the belt and everything round it goes, on a board 390 wide. */
-function layout(width, height) {
-  const scale = Math.max(0.1, Math.min(width / 390, height / 470)), tall = height / scale, beltY = Math.min(tall * 0.4, 300);
+function layout(width, height, deep) {
+  const scale = Math.max(0.1, Math.min(width / 390, height / 470)), tall = height / scale, beltY = Math.max(Math.min(tall * 0.4, 300), Math.min(tall - 2 * RING - 206, 50 + 37 * deep, 300));
   const point = position => {
     const i = position % 24, right = LEFT + 9 * GAP, mid = beltY + RING;
     if (i <= 9) return [LEFT + i * GAP, beltY];
@@ -39,7 +39,7 @@ function layout(width, height) {
   };
   const lane = (c, n, gaps) => n === 3 ? [88, 195, 302][c] : point(gaps[n][c])[0];
   return {
-    scale, inset: (width - 390 * scale) / 2, height: tall, beltY, middle: beltY + RING, glassTop: beltY + 2 * RING + 48, queueTop: beltY + 2 * RING + 139, point,
+    scale, inset: (width - 390 * scale) / 2, height: tall, beltY, middle: beltY + RING, glassTop: beltY + 2 * RING + 48, queueTop: beltY + 2 * RING + 139, point, crate: Math.min(50, (beltY - 50) / deep - 3),
     crateX: (c, n) => n === 5 ? 55.5 + 69.75 * c : lane(c, n, rules.TOP), cupX: (c, n) => lane(c, n, rules.BOT),
   };
 }
@@ -109,8 +109,8 @@ function painter(canvas) {
     const free = rules.room(S), full = 9 * GAP, top = l.middle - 13;
     fill(box(LEFT - 5, top - 1, full + 10, 28, 14), down(top, top + 27, '#c9842f', '#fff8e6'));
     fill(box(LEFT - 3, top + 1, full + 6, 24, 12), down(top, top + 25, '#e6d3b0', '#fff9ec'));
-    if (free < 24) {
-      const wide = Math.max(18, full * (24 - free) / 24), c = free < 6 ? ['#ff8a75', '#e0352c'] : free < 12 ? ['#ffd166', '#f59300'] : ['#5cf0dc', '#00b3b8'];
+    if (free > 0) {
+      const wide = Math.max(18, full * free / 24), c = free < 6 ? ['#ff8a75', '#e0352c'] : free < 12 ? ['#ffd166', '#f59300'] : ['#5cf0dc', '#00b3b8'];
       fill(box(LEFT, l.middle - 9, wide, 18, 9), down(l.middle - 9, l.middle + 9, ...c));
       fill(box(LEFT + 5, l.middle - 6.5, wide - 10, 4.5, 2.2), white(0.5));
     }
@@ -264,7 +264,7 @@ function painter(canvas) {
   }
 
   // ---- Crates and funnels ----
-  const crateHeight = () => Math.min(50, (l.beltY - 64) / Math.max(...L.crates.map(c => c.length)) - 3);
+  const crateHeight = () => l.crate;
   function shy(x, y, w, h, seed) { // somebody's in there
     const hole = box(x - w / 2 + 5, y + 4, w - 10, h - 10, 6), m = y + h / 2 - 1.5, r = Math.min(4.6, h * 0.135), now = calm ? 0 : t;
     inside(hole, () => {
@@ -389,7 +389,7 @@ function painter(canvas) {
     /** Returns where the front crates are, so the real buttons can sit over them. */
     size() {
       const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(3, devicePixelRatio || 1);
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); l = layout(w, h); l.dpr = dpr;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); l = layout(w, h, Math.max(...L.crates.map(c => c.length))); l.dpr = dpr;
       const tall = crateHeight();
       return { scale: l.scale, middle: l.middle * l.scale, crates: L.crates.map((_, c) => ({ x: l.inset + l.crateX(c, L.crates.length) * l.scale, top: (l.beltY - 48 - tall - 3) * l.scale, bottom: (l.beltY - 14) * l.scale })) };
     },
