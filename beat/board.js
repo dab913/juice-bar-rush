@@ -28,12 +28,13 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const words = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // The picture is one canvas, so what's on it is also said in words, on the real buttons and lists over it.
-function crateLabel(code, S, front) {
+function crateLabel(code, S, front, lid = 0) {
   if (!code) return 'Empty crate lane';
   if (code.includes('?') && !front) return 'Mystery';
   const now = rules.holds(code, S), next = code.includes('/') && code.split('/').find(side => side !== now), ice = rules.frozen(S, code);
   return [...Array.from(now, symbol), ice && `Frozen for ${words(ice, 'more crate', 'more crates')}`,
     code.includes('!') && !rules.unlocked(challenge.level, S) && 'Locked',
+    front && lid > 0 && `Funnel shut until ${words(lid, 'more glass fills', 'more glasses fill')}`,
     rules.tieOf(code) && `Sticky, pair ${rules.tieOf(code) === '&' ? 'A' : 'B'}`,
     next && `Flips to ${symbol(next)} when another crate opens`].filter(Boolean).join(', ');
 }
@@ -73,7 +74,7 @@ function board() {
       const button = $('crates').children[c], behind = col.length - S.ci[c] - 1;
       button.disabled = S.ci[c] >= col.length;
       button.setAttribute('aria-disabled', String(!rules.canTap(L, S, c)));
-      const label = crateLabel(col[S.ci[c]], S, true) + (behind > 0 ? `. Behind it: ${col.slice(S.ci[c] + 1).map(code => crateLabel(code, S, false)).join('; ')}` : '');
+      const label = crateLabel(col[S.ci[c]], S, true, rules.shutFor(L, S, c)) + (behind > 0 ? `. Behind it: ${col.slice(S.ci[c] + 1).map(code => crateLabel(code, S, false)).join('; ')}` : '');
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     });
     L.cups.forEach((col, g) => {
@@ -120,7 +121,8 @@ function openCrate(c) {
   }
   if (!code || round.result || round.lost) return;
   view.refuse(c);
-  $('tip').textContent = rules.isLocked(L, S, c) ? 'Fill the glass with the key to unlock this crate.'
+  $('tip').textContent = rules.shutFor(L, S, c) ? `Fill ${words(rules.shutFor(L, S, c), 'more glass', 'more glasses')} to open this funnel.`
+    : rules.isLocked(L, S, c) ? 'Fill the glass with the key to unlock this crate.'
     : rules.frozen(S, code) ? 'Open other crates to thaw this one.'
     : pair < 0 ? 'Bring the crate it’s stuck to up to the front first.'
     : S.rush.includes(0) ? 'The rush glass needs what’s already on the belt.'
