@@ -40,7 +40,7 @@ function layout(width, height) {
   const lane = (c, n, gaps) => n === 3 ? [88, 195, 302][c] : point(gaps[n][c])[0];
   return {
     scale, inset: (width - 390 * scale) / 2, height: tall, beltY, middle: beltY + RING, glassTop: beltY + 2 * RING + 48, queueTop: beltY + 2 * RING + 139, point,
-    crateX: (c, n) => lane(c, n, rules.TOP), cupX: (c, n) => lane(c, n, rules.BOT),
+    crateX: (c, n) => n === 5 ? 55.5 + 69.75 * c : lane(c, n, rules.TOP), cupX: (c, n) => lane(c, n, rules.BOT),
   };
 }
 
@@ -322,6 +322,8 @@ function painter(canvas) {
     }
   }
   const LANES = [0, -14.5, 14.5];
+  // Five lanes are drawn a little smaller, from the belt up, so they fit side by side.
+  const sized = (c, draw) => { const n = L.crates.length, x = l.crateX(c, n), y = l.beltY - 12; g.save(); if (n > 4) { g.translate(x, y); g.scale(0.86, 0.86); g.translate(-x, -y); } draw(); g.restore(); };
   function column(c) {
     const x = l.crateX(c, L.crates.length), stack = L.crates[c], first = S.ci[c], h = crateHeight(), y = l.beltY, m = y - 38, poured = S.pour[c], gone = first * 6 - poured.length;
     const since = t - moves.shake[c], wobble = since < 0.3 ? Math.sin(since * 1000 / 18) * 4 : 0;
@@ -338,6 +340,12 @@ function painter(canvas) {
     });
     line(wall, edge, 1); line(rim, edge, 3.8); line(rim, across, 2.6);
     fill(box(x - 28.5, y - 14.6, 57, 3.2, 1.6), '#' + mix('ffbe55', '000000', 0.12)); fill(box(x - 27.5, y - 14.6, 55, 1.1, 0.55), 'rgba(255,239,196,.7)');
+    const left = rules.shutFor(L, S, c);
+    if (left) { // a steel lid, and how many glasses it's waiting for
+      fill(oval(x - 31, m - 5, 62, 15), '#3e4850'); fill(oval(x - 31, m - 8, 62, 15), across); line(oval(x - 31, m - 8, 62, 15), edge, 1.2);
+      fill(box(x - 27, m + 7, 54, 22, 11), '#072b4f'); line(box(x - 27, m + 7, 54, 22, 11), '#fff', 1.6);
+      const cup = path(`M${x - 18},${m + 11}H${x - 4}L${x - 6.5},${m + 25}H${x - 15.5}Z`); fill(cup, '#ffb020'); line(cup, '#fff', 1.5); outlined(String(left), 18, x + 11, m + 18);
+    }
   }
   function sticky() { // juice between two crates that open together
     const h = crateHeight();
@@ -394,7 +402,7 @@ function painter(canvas) {
       g.setTransform(l.dpr * l.scale, 0, 0, l.dpr * l.scale, l.inset * l.dpr, 0);
       belt(fraction);
       L.cups.forEach((_, i) => { queue(i); front(i); });
-      L.crates.forEach((_, c) => { const x = l.crateX(c, L.crates.length), y = l.beltY; fill(box(x - 29, y - 23, 58, 10.5, 5), down(y - 23, y - 12.5, '#020912', '#041225')); });
+      L.crates.forEach((_, c) => sized(c, () => { const x = l.crateX(c, L.crates.length), y = l.beltY; fill(box(x - 29, y - 23, 58, 10.5, 5), down(y - 23, y - 12.5, '#020912', '#041225')); }));
       S.belt.forEach((f, i) => {
         if (!f) return;
         const [x, y] = l.point(i + fraction), a = calm ? 1 : clamp((t - moves.born[i]) / 0.15), k = a * a, from = moves.chute[i] ?? x, sy = l.beltY - 19;
@@ -402,7 +410,7 @@ function painter(canvas) {
         if (a < 1) inside(box(x - 60, l.beltY - 12 - 75 * Math.max(0, k - 0.6), 120, 90, 0), () => fruit(f, from + (x - from) * k, sy + (y - sy) * k, 8 + 4 * k)); // only what's come out of the throat
         else fruit(f, x, y, 12);
       });
-      L.crates.forEach((_, c) => column(c)); sticky(); air();
+      L.crates.forEach((_, c) => sized(c, () => column(c))); sticky(); air();
     },
     get busy() { return moves.flights.length + moves.served.length + moves.sprays.length > 0; },
   };
